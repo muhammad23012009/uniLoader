@@ -217,6 +217,12 @@ menu "Device Support"
 		help
 		  Say Y if you want to include support for itel Vision 3 Plus
 
+	config NXP_FRDM_MCXN947
+		bool "Support for NXP FRDM-MCXN947"
+		default n
+		help
+		  Say Y if you want to include support for NXP FRDM-MCXN947
+
 endmenu
 
 menu "Device Specific Addresses"

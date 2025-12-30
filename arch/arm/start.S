@@ -4,56 +4,48 @@
  */
 #include "asmdefs.h"
 
+.arch armv8-m.main
+.cpu cortex-m33
+.thumb
+
+.section .vectors
+.global panic_nmi
+.global panic_hardfault
+.global panic_memfault
+.global panic_busfault
+.global panic_usagefault
+.global panic_securefault
+
+__vectors:
+	.long __stack_top
+	.long ResetISR
+	.long panic_nmi
+	.long panic_hardfault
+	.long panic_memfault
+	.long panic_busfault
+	.long panic_usagefault
+	.long panic_securefault
+
+	// 171 IRQs, + 1 for stack pointer
+	.space (164 * 4)
+
+.type __vectors, %object
+.size __vectors, .-__vectors
+
 .section .text
-ENTRY(_start)
-	/* disable interrupts */
-	mrs r0, cpsr
-	orr r0, r0, #(0x1 << 7)
-	orr r0, r0, #(0x1 << 6)
-	msr cpsr_c, r0
 
-	mrc     p15, 0, r12, c1, c0, 0
-	/* i/d cache disable, mmu disabled */
-	bic     r12, #(1<<12)
-	bic     r12, #(1<<2 | 1<<0)
-	mcr     p15, 0, r12, c1, c0, 0
+ENTRY(ResetISR)
+	cpsid i
+	ldr r0, =__vectors
+	ldr r1, =0xE000ED08
+	str r0, [r1]
 
-	ldr sp, =__stack_top
+	ldr r0, =__stack_top
+	msr msp, r0
+
+	mov r1, #0x0
+	mov r2, #0x0
 
 	/* main(void* dt, void* kernel, void* ramdisk) */
-	ldr r0, =_dt_start		@ Load address of dtb into r0
-	ldr r1, =_kernel_start		@ Load address of kernel into r1
-	ldr r2, =_ramdisk_start		@ Load address of ramdisk into r2
 	b main
-END(_start)
-
-ENTRY(load_kernel_and_jump)
-	mov r1, #0      @ machine type = 0 (device tree)
-	mov r0, #0      @ reserved
-	bx r3
-END(load_kernel_and_jump)
-
-/* embedding kernel and dt */
-.section .rodata
-ENTRY(_kernel_start)
-	.incbin "blob/Image"
-END(_kernel_start)
-
-ENTRY_ALIAS(_kernel_end)
-
-ENTRY_ALIAS(kernel_size)
-	.word _kernel_end - _kernel_start
-
-ENTRY(_dt_start)
-	.incbin "blob/dtb"
-END(_dt_start)
-
-ENTRY(_ramdisk_start)
-	.incbin "blob/ramdisk"
-END(_ramdisk_start)
-
-ENTRY_ALIAS(_ramdisk_end)
-
-ENTRY_ALIAS(ramdisk_size)
-	.word _ramdisk_end - _ramdisk_start
-
+END(ResetISR)

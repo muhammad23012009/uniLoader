@@ -216,8 +216,8 @@ KBUILD_AFLAGS   := -D__ASSEMBLY__
 
 # Architecture-specific flags
 ifeq ($(ARCH), arm)
-KBUILD_CFLAGS += -march=armv7-a -mfloat-abi=soft -mtune=cortex-a9
-KBUILD_AFLAGS += -march=armv7-a -mfloat-abi=soft -mtune=cortex-a9
+KBUILD_CFLAGS += -march=armv8-m.main -mfloat-abi=soft -mtune=cortex-m33 -g
+KBUILD_AFLAGS += -march=armv8-m.main -mfloat-abi=soft -mtune=cortex-m33
 else
 KBUILD_CFLAGS += -march=armv8-a -mtune=cortex-a53 -mcpu=cortex-a53
 KBUILD_AFLAGS += -march=armv8-a -mtune=cortex-a53 -mcpu=cortex-a53

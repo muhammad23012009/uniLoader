@@ -10,17 +10,66 @@
 #include <drivers/ramdisk-handler.h>
 
 extern struct board_data board_ops;
+extern unsigned int __data_section_start;
+extern unsigned int __data_section_end;
 
 #ifdef CONFIG_LIBFDT
 static char fdt_buf[CONFIG_FDT_BUF_SIZE];
 #endif
 
+void data_init(unsigned int romstart, unsigned int start, unsigned int len) {
+    unsigned int *pulDest = (unsigned int*) start;
+    unsigned int *pulSrc = (unsigned int*) romstart;
+    unsigned int loop;
+    for (loop = 0; loop < len; loop = loop + 4)
+        *pulDest++ = *pulSrc++;
+}
+
+void panic_nmi(void)
+{
+	while (1) { }
+}
+
+void panic_hardfault(void)
+{
+	while (1) { }
+}
+
+void panic_memfault(void)
+{
+	while (1) { }
+}
+
+void panic_busfault(void)
+{
+	while (1) { }
+}
+
+void panic_usagefault(void)
+{
+	while (1) { }
+}
+
+void panic_securefault(void)
+{
+	while (1) { }
+}
+
 void main(void* dt, void* kernel, void* ramdisk)
 {
-	int ret;
+	int ret = 0;
+
+	/* copy .data section from flash to RAM */
+	unsigned int* section = &__data_section_start;
+	unsigned int* end = &__data_section_end;
+	while (section < end) {
+		unsigned int load_addr = *section++;
+		unsigned int size = *section++;
+		unsigned int addr = *section++;
+		data_init(load_addr, addr, size);
+	}
 
 	INITCALL(board_ops.ops.early_init);
-	INITCALL(board_ops.ops.drivers_init);
 
 	printk(KERN_INFO, "             .__.____                     .___\n");
 	printk(KERN_INFO, " __ __  ____ |__|    |    _________     __| _/___________\n");
@@ -44,6 +93,8 @@ void main(void* dt, void* kernel, void* ramdisk)
 
 	/* copy kernel to memory and boot  */
 	printk(KERN_INFO, "booting linux...\n");
+	while (1) {}
+
 #ifdef __aarch64__
 	memcpy((void*)CONFIG_PAYLOAD_ENTRY, kernel, (unsigned long) &kernel_size);
 	__optimized_memcpy((void*)CONFIG_RAMDISK_ENTRY, ramdisk, (unsigned long) &ramdisk_size);
